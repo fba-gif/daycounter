@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tage">
+<meta name="theme-color" content="#0a0a0f">
+
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+
+<title>Day Counter</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --border: rgba(255,255,255,0.07);
+    --text: #f0f0f5;
+    --muted: rgba(240,240,245,0.4);
+    --accent: #ff6b35;
+    --accent2: #ff3c6e;
+    --safe-top: env(safe-area-inset-top, 44px);
+    --safe-bottom: env(safe-area-inset-bottom, 20px);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', -apple-system, sans-serif;
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* Ambient background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 70% 50% at 15% 15%, rgba(255,107,53,0.1) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 60% at 85% 85%, rgba(255,60,110,0.07) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 0 24px;
+  }
+
+  /* ── Header ── */
+  .header {
+    padding: 20px 0 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .header-title {
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .header-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── Main counter ── */
+  .counter-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 0;
+  }
+
+  .day-number {
+    font-weight: 900;
+    font-size: clamp(5rem, 25vw, 7.5rem);
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    background: linear-gradient(135deg, #ff6b35 0%, #ff3c6e 60%, #ffd700 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(255,107,53,0.25));
+    transition: opacity 0.2s;
+  }
+
+  .day-number.updating {
+    opacity: 0.6;
+    transform: scale(0.97);
+  }
+
+  .day-word {
+    font-size: 0.8rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .since-label {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.35);
+    font-weight: 400;
+    margin-top: 4px;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* ── Stats row ── */
+  .stats {
+    display: flex;
+    gap: 10px;
+    padding: 16px 0;
+  }
+
+  .stat {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  .stat-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 3px;
+    font-weight: 600;
+  }
+
+  /* ── Date picker section ── */
+  .picker-section {
+    padding-bottom: 16px;
+  }
+
+  .picker-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .picker-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .picker-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  input[type="date"] {
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 13px 14px;
+    color: var(--text);
+    font-family: 'Outfit', -apple-system, sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    outline: none;
+    color-scheme: dark;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input[type="date"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(255,107,53,0.12);
+  }
+
+  .btn-today {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    padding: 13px 18px;
+    color: white;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.15s;
+    white-space: nowrap;
+    box-shadow: 0 4px 15px rgba(255,60,110,0.3);
+  }
+
+  .btn-today:active {
+    opacity: 0.8;
+    transform: scale(0.96);
+  }
+
+  /* Warning */
+  .future-badge {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--accent2);
+    font-weight: 500;
+  }
+
+  .future-badge.show { display: flex; }
+
+  .future-badge::before {
+    content: '⚠';
+    font-size: 0.85rem;
+  }
+
+  /* ── Animations ── */
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .app > * {
+    animation: slideUp 0.5s cubic-bezier(.22,.68,0,1.2) both;
+  }
+
+  .header        { animation-delay: 0.05s; }
+  .counter-section { animation-delay: 0.15s; }
+  .stats         { animation-delay: 0.25s; }
+  .picker-section { animation-delay: 0.35s; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-title">Day Counter</div>
+    <div class="header-dot"></div>
+  </div>
+
+  <div class="counter-section">
+    <div class="day-number" id="dayNumber">0</div>
+    <div class="day-word" id="dayWord">Tage</div>
+    <div class="since-label" id="sinceLabel">Wähle ein Startdatum</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-value" id="statWeeks">0</div>
+      <div class="stat-label">Wochen</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="statMonths">0</div>
+      <div class="stat-label">Monate</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="statYears">0,0</div>
+      <div class="stat-label">Jahre</div>
+    </div>
+  </div>
+
+  <div class="picker-section">
+    <div class="picker-card">
+      <div class="picker-label">Startdatum</div>
+      <div class="picker-row">
+        <input type="date" id="datePicker">
+        <button class="btn-today" onclick="setToday()">Heute</button>
+      </div>
+      <div class="future-badge" id="futureBadge">Datum liegt in der Zukunft</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── State ──────────────────────────────────
+  let startDate = null;
+
+  const datePicker  = document.getElementById('datePicker');
+  const dayNumber   = document.getElementById('dayNumber');
+  const dayWord     = document.getElementById('dayWord');
+  const sinceLabel  = document.getElementById('sinceLabel');
+  const statWeeks   = document.getElementById('statWeeks');
+  const statMonths  = document.getElementById('statMonths');
+  const statYears   = document.getElementById('statYears');
+  const futureBadge = document.getElementById('futureBadge');
+
+  // ── Helpers ────────────────────────────────
+  function toISO(d) {
+    return d.toISOString().split('T')[0];
+  }
+
+  function today() {
+    const d = new Date();
+    d.setHours(0,0,0,0);
+    return d;
+  }
+
+  function calcDays(from) {
+    return Math.floor((today() - from) / 86400000);
+  }
+
+  function formatDate(d) {
+    return d.toLocaleDateString('de-DE', { day: '2-digit', month: 'long', year: 'numeric' });
+  }
+
+  // ── Render ─────────────────────────────────
+  function render() {
+    if (!startDate) return;
+
+    const days = calcDays(startDate);
+    const abs  = Math.abs(days);
+    const future = days < 0;
+
+    futureBadge.classList.toggle('show', future);
+
+    // Animate number change
+    dayNumber.classList.add('updating');
+    setTimeout(() => {
+      dayNumber.textContent = abs.toLocaleString('de-DE');
+      dayNumber.classList.remove('updating');
+    }, 150);
+
+    dayWord.textContent = abs === 1 ? 'TAG' : 'TAGE';
+
+    if (days === 0) {
+      sinceLabel.textContent = 'Das ist heute';
+    } else if (future) {
+      sinceLabel.textContent = `Noch ${abs} Tage bis ${formatDate(startDate)}`;
+    } else {
+      sinceLabel.textContent = `seit dem ${formatDate(startDate)}`;
+    }
+
+    statWeeks.textContent  = Math.floor(abs / 7).toLocaleString('de-DE');
+    statMonths.textContent = Math.floor(abs / 30.44).toLocaleString('de-DE');
+    statYears.textContent  = (abs / 365.25).toFixed(1).replace('.', ',');
+  }
+
+  // ── Events ─────────────────────────────────
+  datePicker.addEventListener('change', () => {
+    const [y, m, d] = datePicker.value.split('-').map(Number);
+    startDate = new Date(y, m - 1, d);
+    // Persist
+    try { localStorage.setItem('dc_start', datePicker.value); } catch(e) {}
+    render();
+  });
+
+  function setToday() {
+    startDate = today();
+    datePicker.value = toISO(startDate);
+    try { localStorage.setItem('dc_start', datePicker.value); } catch(e) {}
+    render();
+  }
+
+  // ── Init ───────────────────────────────────
+  function init() {
+    let saved = null;
+    try { saved = localStorage.getItem('dc_start'); } catch(e) {}
+
+    if (saved) {
+      datePicker.value = saved;
+      const [y, m, d] = saved.split('-').map(Number);
+      startDate = new Date(y, m - 1, d);
+    } else {
+      startDate = today();
+      datePicker.value = toISO(startDate);
+    }
+    render();
+  }
+
+  init();
+
+  // Midnight refresh
+  (function scheduleMidnight() {
+    const now = new Date();
+    const ms = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1) - now + 1000;
+    setTimeout(() => { render(); scheduleMidnight(); }, ms);
+  })();
+
+  // ── Service Worker ─────────────────────────
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
